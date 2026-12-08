@@ -42,6 +42,12 @@ class LocationService {
         error: mockResult.userFriendlyMessage,
       );
     }
+    if (mockResult.hasError) {
+      return LocationResult.failure(
+        mockResult.errorMessage ??
+            'Gagal memverifikasi integritas GPS. Pastikan GPS aktif lalu coba lagi.',
+      );
+    }
 
     // 4. ✅ GPS ADAPTIF
     try {
@@ -58,7 +64,15 @@ class LocationService {
         );
       }
 
-      // 5. Accuracy check — batas atas 50m
+      // 5. Freshness check — tolak koordinat GPS yang terlalu lama (> 15 detik)
+      final ageSeconds = DateTime.now().difference(position.timestamp).inSeconds;
+      if (ageSeconds > 15) {
+        return LocationResult.failure(
+          'Data lokasi GPS sudah kedaluwarsa (${ageSeconds}d). Silakan ambil ulang lokasi.',
+        );
+      }
+
+      // 6. Accuracy check — batas atas 50m
       if (position.accuracy > _maxAcceptableAccuracy) {
         return LocationResult.failure(
           'Akurasi GPS rendah (${position.accuracy.round()}m). Pindah ke area terbuka atau dekat jendela.',
@@ -70,6 +84,7 @@ class LocationService {
         latitude: position.latitude,
         longitude: position.longitude,
         accuracy: position.accuracy,
+        timestamp: position.timestamp,
       );
     } on TimeoutException {
       return LocationResult.failure(
@@ -155,6 +170,12 @@ class LocationService {
         error: mockResult.userFriendlyMessage,
       );
     }
+    if (mockResult.hasError) {
+      return LocationResult.failure(
+        mockResult.errorMessage ??
+            'Gagal memverifikasi integritas GPS. Pastikan GPS aktif lalu coba lagi.',
+      );
+    }
 
     // 4. SATU kali ambil posisi (cepat)
     try {
@@ -173,6 +194,14 @@ class LocationService {
         );
       }
 
+      // Verifikasi kesegaran lokasi (maksimal 15 detik)
+      final ageSeconds = DateTime.now().difference(position.timestamp).inSeconds;
+      if (ageSeconds > 15) {
+        return LocationResult.failure(
+          'Data lokasi GPS sudah kedaluwarsa (${ageSeconds}d). Silakan ambil ulang lokasi.',
+        );
+      }
+
       // Batasi akurasi maksimal 50 meter
       if (position.accuracy > _maxAcceptableAccuracy) {
         return LocationResult.failure(
@@ -185,6 +214,7 @@ class LocationService {
         latitude: position.latitude,
         longitude: position.longitude,
         accuracy: position.accuracy,
+        timestamp: position.timestamp,
       );
     } on TimeoutException {
       return LocationResult.failure(
@@ -201,6 +231,7 @@ class LocationResult {
   final double? latitude;
   final double? longitude;
   final double? accuracy;
+  final DateTime? timestamp;
   final String? error;
   final bool isMocked;
   final Map<String, bool>? mockDetails;
@@ -210,6 +241,7 @@ class LocationResult {
     this.latitude,
     this.longitude,
     this.accuracy,
+    this.timestamp,
     this.error,
     this.isMocked = false,
     this.mockDetails,

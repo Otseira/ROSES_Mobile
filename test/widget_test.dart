@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:siro_mobile/core/services/branding_service.dart';
 import 'package:siro_mobile/features/auth/models/user_model.dart';
 import 'package:siro_mobile/features/auth/screens/login_screen.dart';
 
 void main() {
   testWidgets('LoginScreen menampilkan form login', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: LoginScreen())),
+      ProviderScope(
+        overrides: [
+          brandingProvider.overrideWith((ref) async => const BrandingData()),
+        ],
+        child: const MaterialApp(home: LoginScreen()),
+      ),
     );
+    await tester.pumpAndSettle();
 
     expect(find.text('Selamat Datang'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);

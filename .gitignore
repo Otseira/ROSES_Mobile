@@ -44,5 +44,12 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-android/key.properties
+**/key.properties
 **/*.jks
+**/*.keystore
+*.bak
+*.bak/
+*.zip
+/vendor/
+composer.json
+composer.lock

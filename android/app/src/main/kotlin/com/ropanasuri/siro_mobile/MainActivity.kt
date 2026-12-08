@@ -1,10 +1,13 @@
 package com.ropanasuri.siro_mobile
 
+import android.Manifest
 import android.app.AppOpsManager
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
 import android.os.Build
-import android.os.Process
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -91,17 +94,75 @@ class MainActivity : FlutterActivity() {
                 // Ignore
             }
         }
-        return false
+
+        // Scan installed non-system packages requesting ACCESS_MOCK_LOCATION
+        return try {
+            val packages = pm.getInstalledPackages(PackageManager.GET_PERMISSIONS)
+            for (pkgInfo in packages) {
+                val appInfo = pkgInfo.applicationInfo ?: continue
+                val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0 ||
+                    (appInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+                if (isSystem || pkgInfo.packageName == packageName) continue
+
+                val perms = pkgInfo.requestedPermissions ?: continue
+                if (perms.contains("android.permission.ACCESS_MOCK_LOCATION")) {
+                    return true
+                }
+            }
+            false
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun isMockLocationEnabled(): Boolean {
         return try {
+            // Check Android Location.isMock / isFromMockProvider on last known locations when permitted
+            val hasFine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val hasCoarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (hasFine || hasCoarse) {
+                val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                if (lm != null) {
+                    val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                    for (provider in providers) {
+                        val loc: Location? = try {
+                            lm.getLastKnownLocation(provider)
+                        } catch (_: SecurityException) {
+                            null
+                        } catch (_: Exception) {
+                            null
+                        }
+                        if (loc != null) {
+                            val mocked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                loc.isMock
+                            } else {
+                                @Suppress("DEPRECATION")
+                                loc.isFromMockProvider
+                            }
+                            if (mocked) return true
+                        }
+                    }
+                }
+            }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 val appOps = getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
                 if (appOps == null) return false
 
                 val pm = packageManager
-                for (pkg in FAKE_GPS_PACKAGES) {
+                val candidatePackages = FAKE_GPS_PACKAGES.toMutableSet()
+                try {
+                    val installed = pm.getInstalledPackages(PackageManager.GET_PERMISSIONS)
+                    for (pkgInfo in installed) {
+                        val perms = pkgInfo.requestedPermissions ?: continue
+                        if (perms.contains("android.permission.ACCESS_MOCK_LOCATION")) {
+                            candidatePackages.add(pkgInfo.packageName)
+                        }
+                    }
+                } catch (_: Exception) {}
+
+                for (pkg in candidatePackages) {
+                    if (pkg == packageName) continue
                     try {
                         val packageInfo = pm.getPackageInfo(pkg, 0)
                         val appInfo = packageInfo.applicationInfo ?: continue

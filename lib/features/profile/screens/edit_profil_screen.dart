@@ -81,6 +81,7 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
 
   // ============ UPDATE FOTO PROFIL (DARI GALERI) ============
   Future<void> _ubahFoto() async {
+    File? compressed;
     try {
       final picker = ImagePicker();
 
@@ -95,7 +96,7 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
       if (!mounted) return;
       setState(() => _loadingFoto = true);
 
-      final compressed = await ImageCompressor.compressFile(
+      compressed = await ImageCompressor.compressFile(
         File(foto.path),
         minWidth: 720,
         minHeight: 720,
@@ -121,6 +122,11 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
     } catch (e) {
       _showMessage(e.toString(), isError: true);
     } finally {
+      if (compressed != null) {
+        try {
+          if (await compressed.exists()) await compressed.delete();
+        } catch (_) {}
+      }
       if (mounted) setState(() => _loadingFoto = false);
     }
   }
@@ -136,9 +142,6 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
       await api.put(
         '/profil',
         data: {
-          'nik': _nikController.text.trim().isEmpty
-              ? null
-              : _nikController.text.trim(),
           'nama': _namaController.text.trim(),
           'username': _usernameController.text.trim(),
           'email': _emailController.text.trim().isEmpty
@@ -273,18 +276,11 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
                       const SizedBox(height: 16),
                       CustomTextField(
                         controller: _nikController,
-                        label: 'NIK (Opsional)',
-                        hint: 'Masukkan NIK Anda',
+                        label: 'NIK (Hubungi HRD untuk mengubah NIK)',
+                        hint: 'NIK dikelola oleh HRD',
                         prefixIcon: Icons.badge_outlined,
-                        keyboardType: TextInputType.number,
-                        validator: (value) {
-                          if (value != null &&
-                              value.trim().isNotEmpty &&
-                              value.trim().length > 20) {
-                            return 'NIK maksimal 20 karakter';
-                          }
-                          return null;
-                        },
+                        enabled: false,
+                        readOnly: true,
                       ),
                       const SizedBox(height: 16),
                       CustomTextField(
@@ -412,7 +408,7 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
                       CustomTextField(
                         controller: _newPassController,
                         label: 'Password Baru',
-                        hint: 'Minimal 6 karakter',
+                        hint: 'Minimal 8 karakter (huruf & angka)',
                         prefixIcon: Icons.lock_outline,
                         obscureText: _showNewPass,
                         suffixIcon: _showNewPass
@@ -424,8 +420,12 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
                           if (value == null || value.isEmpty) {
                             return 'Password baru wajib diisi';
                           }
-                          if (value.length < 6) {
-                            return 'Password minimal 6 karakter';
+                          if (value.length < 8) {
+                            return 'Password minimal 8 karakter';
+                          }
+                          if (!RegExp(r'[A-Za-z]').hasMatch(value) ||
+                              !RegExp(r'[0-9]').hasMatch(value)) {
+                            return 'Password harus mengandung huruf dan angka';
                           }
                           return null;
                         },

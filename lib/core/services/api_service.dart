@@ -1,16 +1,26 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../features/auth/providers/auth_provider.dart';
 import '../constants/app_constants.dart';
+import '../network/tls_pinning.dart';
 import '../utils/api_error_mapper.dart';
 import 'storage_service.dart';
 
-final apiServiceProvider = Provider<ApiService>((ref) => ApiService());
+final apiServiceProvider = Provider<ApiService>(
+  (ref) => ApiService(
+    onUnauthorized: () {
+      ref.read(authNotifierProvider.notifier).handleUnauthorized();
+    },
+  ),
+);
 
 class ApiService {
   late final Dio _dio;
+  final VoidCallback? onUnauthorized;
 
-  ApiService() {
+  ApiService({this.onUnauthorized}) {
     _dio = Dio(
       BaseOptions(
         baseUrl: AppConstants.baseUrl,
@@ -24,6 +34,8 @@ class ApiService {
       ),
     );
 
+    TlsPinning.configureDio(_dio);
+
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
@@ -34,8 +46,10 @@ class ApiService {
           handler.next(options);
         },
         onError: (error, handler) async {
-          if (error.response?.statusCode == 401) {
+          final isLoginRequest = error.requestOptions.path.endsWith('/login');
+          if (error.response?.statusCode == 401 && !isLoginRequest) {
             await StorageService.clearAll();
+            onUnauthorized?.call();
           }
           handler.next(error);
         },

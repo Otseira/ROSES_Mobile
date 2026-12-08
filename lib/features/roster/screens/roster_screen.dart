@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -62,7 +63,7 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
 
         setState(() {
           _rosters = items;
-          if (allEmpty) {
+          if (kDebugMode && allEmpty) {
             _rawDump = const JsonEncoder.withIndent('  ').convert(res['data']);
           }
         });
@@ -308,7 +309,7 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
                     ),
                   )
                 // === MODE DEBUG: tampilkan JSON mentah bila parse gagal total ===
-                : _rawDump != null
+                : (kDebugMode && _rawDump != null)
                 ? SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
                     child: SelectableText(

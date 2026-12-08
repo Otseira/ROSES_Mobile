@@ -7,6 +7,8 @@ import 'features/auth/screens/login_screen.dart';
 import 'features/home/screens/main_screen.dart';
 import 'core/services/branding_service.dart';
 
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
 class SiroApp extends ConsumerWidget {
   const SiroApp({super.key});
 
@@ -15,6 +17,7 @@ class SiroApp extends ConsumerWidget {
     final authState = ref.watch(authNotifierProvider);
 
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
       title: 'ROSES',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,

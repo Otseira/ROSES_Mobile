@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:camera/camera.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/camera_service.dart';
@@ -96,6 +95,9 @@ class _AbsensiScreenState extends ConsumerState<AbsensiScreen>
         if (mounted) setState(() => _cameraReady = false);
       }
     } else if (state == AppLifecycleState.resumed) {
+      _locFuture = null;
+      _locResult = null;
+      _locStartedAt = null;
       if (!_cameraReady) {
         _initCamera();
       }
@@ -120,12 +122,20 @@ class _AbsensiScreenState extends ConsumerState<AbsensiScreen>
   }
 
   Future<dynamic> _getFastLocation() async {
-    if (_locFuture != null &&
+    final now = DateTime.now();
+    final cacheValid = _locFuture != null &&
         _locStartedAt != null &&
-        DateTime.now().difference(_locStartedAt!) <
-            const Duration(seconds: 90)) {
-      return _locResult ?? await _locFuture!;
+        now.difference(_locStartedAt!) < const Duration(seconds: 12) &&
+        (_locResult == null || _locResult.success == true);
+
+    if (cacheValid) {
+      final result = _locResult ?? await _locFuture!;
+      if (result.success == true) {
+        return result;
+      }
     }
+
+    _locResult = null;
     _startLocationPreValidation();
     return await _locFuture!;
   }
@@ -147,11 +157,13 @@ class _AbsensiScreenState extends ConsumerState<AbsensiScreen>
       _status = 'Mengambil foto…';
     });
 
+    File? photo;
+    File? compressed;
     try {
-      final photo = await _cameraService.capture(mirror: _isMirrored);
+      photo = await _cameraService.capture(mirror: _isMirrored);
 
       if (mounted) setState(() => _status = 'Mengoptimalkan foto…');
-      final compressed = await _compressFoto(photo.path);
+      compressed = await _compressFoto(photo.path);
 
       if (mounted) setState(() => _status = 'Memverifikasi lokasi…');
       final loc = await _getFastLocation();
@@ -223,6 +235,15 @@ class _AbsensiScreenState extends ConsumerState<AbsensiScreen>
           _processing = false;
           _status = '';
         });
+      }
+    } finally {
+      for (final path in [photo?.path, compressed?.path]) {
+        if (path != null) {
+          try {
+            final f = File(path);
+            if (await f.exists()) await f.delete();
+          } catch (_) {}
+        }
       }
     }
   }

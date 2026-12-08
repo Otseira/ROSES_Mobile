@@ -49,6 +49,8 @@
 	<!-- ===== IZIN (PERMISSION) SIRO ===== -->
 	<key>NSCameraUsageDescription</key>
 	<string>Kamera digunakan untuk mengambil foto selfie sebagai bukti absensi. Foto hanya diambil langsung dari kamera, tidak dari galeri.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Aplikasi memerlukan akses galeri untuk memilih foto profil Anda.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Lokasi digunakan untuk memverifikasi bahwa Anda berada di dalam radius rumah sakit saat melakukan absensi.</string>
 

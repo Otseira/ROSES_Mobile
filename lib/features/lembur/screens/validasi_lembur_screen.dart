@@ -132,11 +132,12 @@ class _ValidasiLemburScreenState extends ConsumerState<ValidasiLemburScreen> {
 
   void _openMap({dynamic lat, dynamic lng, String? mapUrl}) {
     if (mapUrl != null && mapUrl.isNotEmpty) {
-      launchUrl(
-        Uri.parse(mapUrl),
-        mode: LaunchMode.externalApplication,
-      );
-      return;
+      final parsed = Uri.tryParse(mapUrl.trim());
+      if (parsed != null &&
+          (parsed.scheme == 'https' || parsed.scheme == 'http')) {
+        launchUrl(parsed, mode: LaunchMode.externalApplication);
+        return;
+      }
     }
     if (lat == null || lng == null) return;
     final latNum = lat is num ? lat.toDouble() : double.tryParse(lat.toString());
@@ -910,7 +911,26 @@ class _ValidasiLemburScreenState extends ConsumerState<ValidasiLemburScreen> {
             backgroundColor: Colors.transparent,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.network(url, fit: BoxFit.contain),
+              child: Image.network(
+                url,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Container(
+                  padding: const EdgeInsets.all(24),
+                  color: Colors.white,
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.broken_image_outlined, size: 42, color: Colors.grey),
+                      SizedBox(height: 8),
+                      Text(
+                        'Foto tidak dapat dimuat atau tautan telah kedaluwarsa.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         );

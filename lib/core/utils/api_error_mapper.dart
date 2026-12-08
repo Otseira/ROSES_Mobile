@@ -4,6 +4,11 @@ import 'package:dio/dio.dart';
 class ApiErrorMapper {
   static String mapToMessage(DioException e) {
     final res = e.response;
+    final isLoginRequest = e.requestOptions.path.endsWith('/login');
+
+    if (res?.statusCode == 401 && !isLoginRequest) {
+      return 'Sesi Anda berakhir. Silakan login ulang.';
+    }
 
     // 1) Server membalas JSON → pakai pesan asli dari server
     if (res != null && res.data is Map<String, dynamic>) {

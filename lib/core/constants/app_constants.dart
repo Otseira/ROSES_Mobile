@@ -6,14 +6,15 @@ class AppConstants {
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);
 
+  // TLS Certificate Pinning (opsional hardcoded pins; dapat disuplai via
+  // --dart-define=TLS_CERT_SHA256_PINS=<PRIMARY_HEX>,<BACKUP_HEX>)
+  static const List<String> tlsCertSha256Pins = [];
+
   // Storage Keys
   static const String tokenKey = 'auth_token';
   static const String userKey = 'user_data';
 
   // GPS
-  static const double defaultHospitalLat = -0.9471;
-  static const double defaultHospitalLng = 100.3511;
-  static const int defaultRadiusMeter = 50;
   static const double maxGpsAccuracy = 80.0; // meter
 
   // Camera

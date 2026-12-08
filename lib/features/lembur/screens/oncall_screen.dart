@@ -124,6 +124,8 @@ class _OnCallScreenState extends ConsumerState<OnCallScreen> {
           'keterangan': _ketController.text.trim(),
           'latitude': loc.latitude.toString(),
           'longitude': loc.longitude.toString(),
+          'accuracy': (loc.accuracy ?? 0).toString(),
+          'is_mock': loc.isMocked ? '1' : '0',
         },
         files: {'foto_masuk': photo},
       );
@@ -158,6 +160,9 @@ class _OnCallScreenState extends ConsumerState<OnCallScreen> {
         if (mounted) setState(() => _error = msg);
       }
     } finally {
+      try {
+        if (await photo.exists()) await photo.delete();
+      } catch (_) {}
       if (mounted) setState(() => _loading = false);
     }
   }
@@ -178,6 +183,8 @@ class _OnCallScreenState extends ConsumerState<OnCallScreen> {
         fields: {
           'latitude': loc.latitude.toString(),
           'longitude': loc.longitude.toString(),
+          'accuracy': (loc.accuracy ?? 0).toString(),
+          'is_mock': loc.isMocked ? '1' : '0',
         },
         files: {'foto_keluar': photo},
       );
@@ -228,6 +235,9 @@ class _OnCallScreenState extends ConsumerState<OnCallScreen> {
         if (mounted) setState(() => _error = msg);
       }
     } finally {
+      try {
+        if (await photo.exists()) await photo.delete();
+      } catch (_) {}
       if (mounted) setState(() => _loading = false);
     }
   }

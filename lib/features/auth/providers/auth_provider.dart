@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/storage_service.dart';
@@ -143,5 +144,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
     // Invalidate semua provider yang menyimpan data user
     _ref.invalidate(authStateProvider);
     _ref.invalidate(freshProfileProvider);
+    appNavigatorKey.currentState?.popUntil((route) => route.isFirst);
+  }
+
+  void handleUnauthorized() {
+    if (state.user == null && state.isLoading) return;
+    state = AuthState(isLoading: false);
+    _ref.invalidate(authStateProvider);
+    _ref.invalidate(freshProfileProvider);
+    appNavigatorKey.currentState?.popUntil((route) => route.isFirst);
   }
 }

@@ -95,10 +95,15 @@ class UserModel {
       normalizedRole.contains('spv');
 
   bool get canValidasi =>
-      isManajemen ||
-      hasManagedUnits ||
-      normalizedRole == 'hrd' ||
-      normalizedRole == 'superadmin';
+      isSuperadmin ||
+      isHrd ||
+      isDirektur ||
+      const [
+        'manajer',
+        'manager',
+        'kepala_unit',
+        'penanggung_jawab',
+      ].contains(normalizedRole);
 
   // Kebijakan Lembur Unit
   bool get isLemburDibayar => (jenisLembur ?? 'dibayar') == 'dibayar';

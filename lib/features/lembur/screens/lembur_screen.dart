@@ -284,8 +284,9 @@ class _LemburScreenState extends ConsumerState<LemburScreen> {
     if (foto == null || !mounted) return;
 
     setState(() => _processing = true);
+    File? compressedFoto;
     try {
-      final compressedFoto = await ImageCompressor.compressFile(foto);
+      compressedFoto = await ImageCompressor.compressFile(foto);
       final api = ref.read(apiServiceProvider);
       final res = await api.postMultipart(
         '/lembur/ekstensi',
@@ -317,6 +318,13 @@ class _LemburScreenState extends ConsumerState<LemburScreen> {
         _snack(msg.isNotEmpty ? msg : 'Gagal terhubung ke server.');
       }
     } finally {
+      for (final f in [foto, compressedFoto]) {
+        if (f != null) {
+          try {
+            if (await f.exists()) await f.delete();
+          } catch (_) {}
+        }
+      }
       if (mounted) setState(() => _processing = false);
     }
   }
@@ -339,8 +347,9 @@ class _LemburScreenState extends ConsumerState<LemburScreen> {
     if (foto == null || !mounted) return;
 
     setState(() => _processing = true);
+    File? compressedFoto;
     try {
-      final compressedFoto = await ImageCompressor.compressFile(foto);
+      compressedFoto = await ImageCompressor.compressFile(foto);
       final api = ref.read(apiServiceProvider);
       final res = await api.postMultipart(
         '/lembur/oncall-masuk',
@@ -370,6 +379,13 @@ class _LemburScreenState extends ConsumerState<LemburScreen> {
         _snack(msg.isNotEmpty ? msg : 'Gagal terhubung ke server.');
       }
     } finally {
+      for (final f in [foto, compressedFoto]) {
+        if (f != null) {
+          try {
+            if (await f.exists()) await f.delete();
+          } catch (_) {}
+        }
+      }
       if (mounted) setState(() => _processing = false);
     }
   }
@@ -426,8 +442,9 @@ class _LemburScreenState extends ConsumerState<LemburScreen> {
     if (foto == null || !mounted) return;
 
     setState(() => _processing = true);
+    File? compressedFoto;
     try {
-      final compressedFoto = await ImageCompressor.compressFile(foto);
+      compressedFoto = await ImageCompressor.compressFile(foto);
       final api = ref.read(apiServiceProvider);
       final res = await api.postMultipart(
         '/lembur/oncall-keluar',
@@ -458,6 +475,13 @@ class _LemburScreenState extends ConsumerState<LemburScreen> {
         _snack(msg.isNotEmpty ? msg : 'Gagal terhubung ke server.');
       }
     } finally {
+      for (final f in [foto, compressedFoto]) {
+        if (f != null) {
+          try {
+            if (await f.exists()) await f.delete();
+          } catch (_) {}
+        }
+      }
       if (mounted) setState(() => _processing = false);
     }
   }
