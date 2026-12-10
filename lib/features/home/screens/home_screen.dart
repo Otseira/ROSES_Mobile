@@ -112,11 +112,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           final p = todayEntry['absen_pulang']?.toString().trim();
           final shift = (todayEntry['shift_nama'] ?? todayEntry['nama_shift'])?.toString().trim();
 
+          bool masukDone = m != null && m.isNotEmpty && m != '-' && m != 'null';
+          final bool pulangDone = p != null && p.isNotEmpty && p != '-' && p != 'null';
+
+          // Jika belum absen pulang dan absen masuk sudah melewati 20 jam,
+          // sesi dianggap kadaluarsa sehingga absen masuk bisa dilakukan lagi
+          if (masukDone && !pulangDone) {
+            final parts = m.split(':');
+            if (parts.length >= 2) {
+              final hh = int.tryParse(parts[0]);
+              final mm = int.tryParse(parts[1]);
+              if (hh != null && mm != null) {
+                final masukDt = DateTime(now.year, now.month, now.day, hh, mm);
+                if (now.difference(masukDt).inHours >= 20) {
+                  masukDone = false;
+                }
+              }
+            }
+          }
+
           setState(() {
-            _isMasukDone = m != null && m.isNotEmpty && m != '-' && m != 'null';
+            _isMasukDone = masukDone;
             _masukTime = _isMasukDone ? m : null;
 
-            _isPulangDone = p != null && p.isNotEmpty && p != '-' && p != 'null';
+            _isPulangDone = pulangDone;
             _pulangTime = _isPulangDone ? p : null;
 
             _shiftNama = (shift != null && shift.isNotEmpty && shift != '-') ? shift : _shiftNama;
